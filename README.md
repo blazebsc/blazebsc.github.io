@@ -1,1 +1,1 @@
-# blazebsc.github.io
+# blake7.eu.org
