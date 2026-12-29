@@ -54,22 +54,31 @@
     return;
   }
 
-  // --- staggered reveal (page load + scroll) ---
+  // --- staggered reveal (hides again when scrolled past) ---
   // Content stays visible by default; hiding applies only once the observer is ready.
   const reveals = [...document.querySelectorAll(".reveal")];
   if (typeof IntersectionObserver !== "undefined" && reveals.length) {
     const root = document.documentElement;
     root.classList.add("reveals-armed");
     try {
+      const pending = new WeakMap();
       const io = new IntersectionObserver((entries) => {
-        for (const e of entries) if (e.isIntersecting) {
-          const d = parseInt(e.target.dataset.delay || "0") * 110;
-          setTimeout(() => e.target.classList.add("is-visible"), d);
-          io.unobserve(e.target);
+        for (const entry of entries) {
+          const timer = pending.get(entry.target);
+          if (timer) { clearTimeout(timer); pending.delete(entry.target); }
+          if (entry.isIntersecting) {
+            const d = parseInt(entry.target.dataset.delay || "0") * 110;
+            pending.set(entry.target, setTimeout(() => {
+              pending.delete(entry.target);
+              entry.target.classList.add("is-visible");
+            }, d));
+          } else {
+            entry.target.classList.remove("is-visible");
+          }
         }
       }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
       for (const el of reveals) io.observe(el);
-    } catch (e) {
+    } catch (err) {
       root.classList.remove("reveals-armed");
     }
   }
